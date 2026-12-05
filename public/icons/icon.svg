@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#F2EDE3"/>
+  <rect x="86" y="226" width="46" height="60" fill="#1C1B18"/>
+  <rect x="380" y="226" width="46" height="60" fill="#1C1B18"/>
+  <rect x="132" y="196" width="42" height="120" fill="#1C1B18"/>
+  <rect x="338" y="196" width="42" height="120" fill="#1C1B18"/>
+  <rect x="174" y="244" width="164" height="24" fill="#1C1B18"/>
+  <text x="256" y="430" font-family="serif" font-size="120" font-weight="700" text-anchor="middle" fill="#C4512F">练</text>
+</svg>

@@ -1,0 +1,12 @@
+import { chromium } from 'playwright'
+const b = await chromium.launch({ channel: 'chrome' })
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } })
+await p.goto('http://localhost:4173/home-fitness/#/library/bird-dog')
+await p.waitForTimeout(400)
+await p.screenshot({ path: '/tmp/hf-shots/svg-bd-a.png', clip: { x: 250, y: 150, width: 700, height: 400 } })
+await p.waitForTimeout(1100)
+await p.screenshot({ path: '/tmp/hf-shots/svg-bd-b.png', clip: { x: 250, y: 150, width: 700, height: 400 } })
+await p.goto('http://localhost:4173/home-fitness/#/library/wall-angel')
+await p.waitForTimeout(1300)
+await p.screenshot({ path: '/tmp/hf-shots/svg-wa.png', clip: { x: 250, y: 150, width: 700, height: 400 } })
+await b.close()
