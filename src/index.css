@@ -151,7 +151,7 @@ img { user-select: none; }
 /* ── demo ── */
 .demo {
   position: relative; margin: 0; background: var(--paper-2);
-  border: 1px solid var(--hairline); overflow: hidden; cursor: pointer;
+  border: 1px solid var(--hairline); overflow: hidden;
   aspect-ratio: 3 / 2; width: 100%;
 }
 .demo-sm { aspect-ratio: 1 / 1; }
@@ -161,13 +161,21 @@ img { user-select: none; }
   object-fit: contain; padding: 4%;
 }
 .demo-svg { position: absolute; inset: 0; width: 100%; height: 100%; padding: 4%; }
-.demo-tick { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: transparent; }
-.demo-tick i { display: block; height: 100%; background: var(--ink); transform-origin: left; opacity: .6; }
-.demo-badge {
-  position: absolute; right: 8px; top: 8px; width: 26px; height: 26px;
-  display: grid; place-items: center; background: var(--paper); border: 1px solid var(--hairline);
-  border-radius: 50%; font-size: 10px; color: var(--ink); opacity: .85;
+.demo-play {
+  position: absolute; inset: auto 8px 8px auto; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 0 12px; border: 1px solid var(--ink);
+  color: var(--paper); background: var(--ink); font-size: 13px;
 }
+.demo-sm .demo-play { inset: auto 4px 4px auto; width: 44px; justify-content: center; }
+.demo-container { width: 100%; max-width: 640px; }
+.demo-compact { flex: none; }
+.demo-content { background: var(--paper-2); }
+.demo-player { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: var(--ink); }
+.demo-note { margin: 0; padding: 8px 12px 0; font-size: 13px; }
+.demo-source { display: inline-flex; padding: 6px 12px; font-size: 12px; color: var(--ink-soft); }
+.demo-dialog { width: min(640px, calc(100% - 24px)); padding: 14px; border: 1px solid var(--ink); background: var(--paper); }
+.demo-dialog::backdrop { background: rgb(28 27 24 / 65%); }
+.demo-dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
 
 /* ── 训练中 ── */
 .train-head {
@@ -268,9 +276,9 @@ img { user-select: none; }
 .train { padding-bottom: calc(170px + env(safe-area-inset-bottom)); }
 .finish-bar {
   margin-top: 24px;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  background: var(--card); border: 1px solid var(--ink); padding: 12px 16px; margin-top: 10px;
+  background: var(--card); border: 1px solid var(--ink); padding: 12px 16px;
 }
+.finish-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .finish-stats { font-family: var(--mono); font-size: 11px; color: var(--ink-soft); }
 
 .summary-card { border: 1px solid var(--ink); background: var(--card); padding: 24px; }
@@ -427,7 +435,6 @@ img { user-select: none; }
   .ex-body { grid-template-columns: minmax(300px, 42%) 1fr; }
   .ex-body .demo { border-bottom: none; border-right: 1px solid var(--hairline); }
   .ex-demo-col { position: sticky; top: 66px; align-self: start; }
-  .finish-bar.lifted { bottom: 82px; }
   .lib-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
   .rest-bar { left: 76px; bottom: 0; }
   .train { padding-bottom: 110px; }

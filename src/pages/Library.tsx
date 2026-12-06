@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import ExerciseDemo from '../components/ExerciseDemo'
+import { ExerciseThumbnail } from '../components/ExerciseDemo'
 import { MuscleChips } from '../components/bits'
 import { EXERCISES, MUSCLE_LABEL, type ExerciseKind, type Muscle } from '../data/exercises'
 
@@ -50,7 +50,7 @@ export default function Library() {
       <div className="lib-grid">
         {list.map((e, i) => (
           <Link to={`/library/${e.id}`} key={e.id} className="lib-card reveal" style={{ animationDelay: `${(i % 12) * 40}ms` }}>
-            <ExerciseDemo exercise={e} size="sm" />
+            <ExerciseThumbnail exercise={e} />
             <div className="lib-info">
               <b className="lib-name">{e.name}</b>
               <span className="lib-en">{e.en}</span>

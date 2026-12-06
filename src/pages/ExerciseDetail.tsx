@@ -4,7 +4,7 @@ import ExerciseDemo from '../components/ExerciseDemo'
 import { MuscleChips, Sec, ChartTip } from '../components/bits'
 import { EXERCISES } from '../data/exercises'
 import { DEFAULT_PROGRAMS } from '../data/program'
-import { useData } from '../lib/DataContext'
+import { useData } from '../lib/useData'
 import type { PersonId } from '../lib/types'
 
 export default function ExerciseDetail() {
@@ -51,7 +51,7 @@ export default function ExerciseDetail() {
         </div>
       </header>
 
-      <ExerciseDemo exercise={ex} size="lg" />
+      <ExerciseDemo key={ex.id} exercise={ex} size="lg" />
 
       <Sec num="01" title="动作要领" />
       <ol className="cues-list">{ex.cues.map((c, i) => <li key={i}>{c}</li>)}</ol>

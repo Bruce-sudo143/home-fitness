@@ -1,16 +1,18 @@
+import { lazy, Suspense } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
-import { DataProvider, useData } from './lib/DataContext'
+import { DataProvider } from './lib/DataContext'
+import { useData } from './lib/useData'
 import Today from './pages/Today'
-import Train from './pages/Train'
-import Library from './pages/Library'
-import ExerciseDetail from './pages/ExerciseDetail'
-import History from './pages/History'
-import Progress from './pages/Progress'
-import Body from './pages/Body'
-import Plan from './pages/Plan'
-import Settings from './pages/Settings'
-import Login from './pages/Login'
+const Train = lazy(() => import('./pages/Train'))
+const Library = lazy(() => import('./pages/Library'))
+const ExerciseDetail = lazy(() => import('./pages/ExerciseDetail'))
+const History = lazy(() => import('./pages/History'))
+const Progress = lazy(() => import('./pages/Progress'))
+const Body = lazy(() => import('./pages/Body'))
+const Plan = lazy(() => import('./pages/Plan'))
+const Settings = lazy(() => import('./pages/Settings'))
+const Login = lazy(() => import('./pages/Login'))
 
 function Gate() {
   const { configured, session } = useData()
@@ -37,7 +39,7 @@ export default function App() {
   return (
     <DataProvider>
       <HashRouter>
-        <Gate />
+        <Suspense fallback={<main className="page" role="status">加载中…</main>}><Gate /></Suspense>
       </HashRouter>
     </DataProvider>
   )

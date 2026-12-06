@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { EXERCISES } from '../data/exercises'
 import { PEOPLE, PRINCIPLES, type Prescription, type Session } from '../data/program'
-import { useData } from '../lib/DataContext'
+import { useData } from '../lib/useData'
 import { Sec } from '../components/bits'
 import type { PersonId } from '../lib/types'
 
@@ -12,9 +12,17 @@ function RxEditor({ rx, onChange }: { rx: Prescription; onChange: (r: Prescripti
   const ex = EXERCISES.find(e => e.id === rx.exerciseId)
   const num = (label: string, key: keyof Prescription, step = 1) => (
     <label className="rx-field">{label}
-      <input className="input input-num" type="number" step={step}
+      <input className="input input-num" type="number" step={step} min={key === 'sets' ? 1 : 0} max={key === 'sets' ? 100 : undefined}
         value={(rx[key] as number | undefined) ?? ''}
-        onChange={e => onChange({ ...rx, [key]: e.target.value === '' ? undefined : Number(e.target.value) })} />
+        onChange={e => {
+          const optional = key === 'startKg' || key === 'stepKg'
+          const value = e.currentTarget.valueAsNumber
+          if (optional && e.currentTarget.value === '') onChange({ ...rx, [key]: undefined })
+          else if (Number.isFinite(value) && value >= 0 &&
+            (key !== 'sets' || (Number.isInteger(value) && value >= 1 && value <= 100))) {
+            onChange({ ...rx, [key]: value })
+          }
+        }} />
     </label>
   )
   return (
@@ -56,8 +64,8 @@ function SessionBlock({ session, personId, editId, setEditId, onRx }: {
         </thead>
         <tbody>
           {session.main.map((rx, i) => (
-            <>
-              <tr key={rx.exerciseId + i}>
+            <Fragment key={i}>
+              <tr>
                 <td className="pt-name">{exName(rx.exerciseId)}{rx.perSide && <i className="pt-tag">每侧</i>}{rx.tempo && <i className="pt-tag">{rx.tempo}</i>}</td>
                 <td className="pt-num">{rx.sets} × {rx.min}–{rx.max}</td>
                 <td className="pt-num">{rx.startKg != null ? rx.startKg : '—'}</td>
@@ -69,7 +77,7 @@ function SessionBlock({ session, personId, editId, setEditId, onRx }: {
               {editId === `${session.id}-${i}` && (
                 <RxEditor key={`edit-${i}`} rx={rx} onChange={r => onRx(session.id, i, r)} />
               )}
-            </>
+            </Fragment>
           ))}
         </tbody>
       </table>

@@ -4,11 +4,17 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
   base: '/home-fitness/',
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: { supabase: ['@supabase/supabase-js'] },
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['exercises/*.jpg'],
       manifest: {
         name: '家练 · 家庭训练日志',
         short_name: '家练',
@@ -26,7 +32,7 @@ export default defineConfig({
       },
       workbox: {
         // 字体按 unicode-range 分了上百个小文件，用运行时缓存而不是全量预缓存
-        globPatterns: ['**/*.{js,css,html,svg,jpg,png}'],
+        globPatterns: ['**/*.{js,css,html,svg,png}', 'exercises/*_0.jpg'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: 'index.html',
         runtimeCaching: [{

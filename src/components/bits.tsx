@@ -52,7 +52,6 @@ export function ChartTip({ active, payload, label }: { active?: boolean; payload
     </div>
   )
 }
-export const CURSOR_STYLE = { fill: 'var(--ink)', fillOpacity: 0.06 }
 
 export function Sec({ num, title, right }: { num: string; title: string; right?: React.ReactNode }) {
   return (

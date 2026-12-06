@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useData } from '../lib/DataContext'
+import { useData } from '../lib/useData'
 import { EXERCISES } from '../data/exercises'
 import { Sec } from '../components/bits'
 import { nowIso } from '../lib/types'

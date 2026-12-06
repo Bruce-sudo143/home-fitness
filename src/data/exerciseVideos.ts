@@ -1,0 +1,65 @@
+type DemoVideo = {
+  file?: string
+  youtube?: string
+  source: string
+  credit: string
+  note?: string
+}
+
+function youtube(id: string, note?: string): DemoVideo {
+  return {
+    youtube: id,
+    source: `https://www.youtube.com/watch?v=${id}`,
+    credit: 'YouTube 原视频',
+    note,
+  }
+}
+
+const cc0 = (slug: string): DemoVideo => ({
+  file: `${slug}.mp4`,
+  source: `https://github.com/namnq/workout-free-videos/blob/v2.0.0/media/video/${slug}.mp4`,
+  credit: 'Workout Free Videos · CC0',
+})
+
+const strengthLog = (slug: string, note?: string): DemoVideo => ({
+  file: `${slug}.mp4`,
+  source: `https://www.strengthlog.com/${slug}/`,
+  credit: 'StrengthLog',
+  note,
+})
+
+export const EXERCISE_VIDEOS: Readonly<Record<string, DemoVideo | undefined>> = {
+  'db-rdl': strengthLog('dumbbell-romanian-deadlift'),
+  'db-sl-rdl': youtube('gPE_sXiQHrs'),
+  'glute-bridge': youtube('Y7eJutNBqok'),
+  'sl-glute-bridge': strengthLog('one-legged-glute-bridge'),
+  'goblet-squat': strengthLog('goblet-squat'),
+  'goblet-squat-tempo': strengthLog('goblet-squat', '视频示范动作轨迹。训练时按本页的 3–1–1 节奏完成。'),
+  'sumo-squat': youtube('A_YMt3r9pBI'),
+  'reverse-lunge': strengthLog('reverse-dumbbell-lunge'),
+  'bulgarian': youtube('p0ZwhGPfJe8'),
+  'farmer-walk': youtube('nqGfgIVteoM'),
+  'bent-row': youtube('yrkXOpp2714'),
+  'one-arm-row': strengthLog('dumbbell-row'),
+  'rear-delt-fly': strengthLog('reverse-dumbbell-flyes'),
+  'scaption': youtube('XOAIGRH90RY'),
+  'shrug': cc0('dumbbell-shrug'),
+  'floor-press': strengthLog('dumbbell-floor-press'),
+  'seated-press': strengthLog('seated-dumbbell-shoulder-press'),
+  'lateral-raise': cc0('dumbbell-lateral-raise'),
+  'close-pushup': strengthLog('close-grip-push-up'),
+  'oh-tricep-ext': youtube('7h3lG2WnLXg'),
+  'db-curl': strengthLog('dumbbell-curl'),
+  'hammer-curl': strengthLog('hammer-curl'),
+  'concentration-curl': strengthLog('concentration-curl'),
+  'dead-bug': strengthLog('dead-bugs'),
+  'bird-dog': youtube('ww-6lRXvI9Y'),
+  'side-plank': youtube('44ND4bOB-T0'),
+  'plank': youtube('3QZlgJ40LfU'),
+  'cat-cow': youtube('MSBOBAIeLqI'),
+  'wall-angel': youtube('p7_NCpLVrfc'),
+  'hip-flexor-stretch': youtube('K5EZ8ztNEcw'),
+  'worlds-greatest': youtube('BTtiwMlXUVs'),
+  'chest-stretch': youtube('jftkCSSW7y8'),
+  'neck-stretch': youtube('54y0JAT46vE'),
+}

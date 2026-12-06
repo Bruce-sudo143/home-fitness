@@ -1,42 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Session as AuthSession } from '@supabase/supabase-js'
 import type { Workout, BodyMetric, ProgramOverride, Draft, PersonId } from './types'
 import { DEFAULT_PROGRAMS, PEOPLE, type Program, type Person } from '../data/program'
 import * as store from './store'
 import { supabase, supabaseConfigured, syncNow, login as sbLogin, logout as sbLogout, type SyncStatus } from './supabase'
 import { nowIso } from './types'
-
-interface DataCtx {
-  workouts: Workout[]
-  metrics: BodyMetric[]
-  programFor: (p: PersonId) => Program
-  scheduleFor: (p: PersonId) => Person['schedule']
-  saveWorkout: (w: Workout) => void
-  deleteWorkout: (id: string) => void
-  saveMetric: (m: BodyMetric) => void
-  deleteMetric: (id: string) => void
-  saveProgram: (p: PersonId, program: Program, schedule: Person['schedule']) => void
-  resetProgram: (p: PersonId) => void
-  draft: Draft | null
-  saveDraft: (d: Draft | null) => void
-  // sync / auth
-  configured: boolean
-  session: AuthSession | null
-  syncStatus: SyncStatus
-  pending: number
-  login: (email: string, pw: string) => Promise<void>
-  logout: () => Promise<void>
-  sync: () => Promise<void>
-  exportAll: () => ReturnType<typeof store.exportAll>
-  importAll: (d: ReturnType<typeof store.exportAll>) => void
-}
-
-const Ctx = createContext<DataCtx | null>(null)
-export const useData = () => {
-  const c = useContext(Ctx)
-  if (!c) throw new Error('useData outside provider')
-  return c
-}
+import { Ctx } from './useData'
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const [workouts, setWorkouts] = useState<Workout[]>(() => store.getWorkouts())
@@ -57,21 +26,26 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const sync = useCallback(async () => {
     if (!supabaseConfigured || !supabase) return
-    const { data } = await supabase.auth.getSession()
-    if (!data.session) { setSyncStatus('loggedOut'); return }
-    setSyncStatus('syncing')
     try {
+      const { data } = await supabase.auth.getSession()
+      if (!data.session) { setSyncStatus('loggedOut'); return }
+      setSyncStatus('syncing')
       const ok = await syncNow()
       setSyncStatus(ok ? 'synced' : (navigator.onLine ? 'error' : 'offline'))
       refresh()
     } catch {
       setSyncStatus(navigator.onLine ? 'error' : 'offline')
+      refresh()
     }
   }, [refresh])
 
   const scheduleSync = useCallback(() => {
+    if (!supabaseConfigured) return
     if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => void sync(), 1500)
+    timer.current = setTimeout(() => {
+      timer.current = null
+      void sync()
+    }, 1500)
   }, [sync])
 
   useEffect(() => {
@@ -83,12 +57,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
       setSession(s)
       setSyncStatus(s ? 'syncing' : 'loggedOut')
-      if (s) void sync()
+      if (s) scheduleSync()
     })
     const onOnline = () => void sync()
     window.addEventListener('online', onOnline)
-    return () => { sub.subscription.unsubscribe(); window.removeEventListener('online', onOnline) }
-  }, [sync])
+    return () => {
+      sub.subscription.unsubscribe()
+      window.removeEventListener('online', onOnline)
+      if (timer.current) clearTimeout(timer.current)
+    }
+  }, [sync, scheduleSync])
 
   const programFor = useCallback((p: PersonId) => {
     const o = overrides[p]
@@ -126,9 +104,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, pw: string) => { await sbLogin(email, pw) }, [])
   const logout = useCallback(async () => { await sbLogout(); setSession(null); setSyncStatus('loggedOut') }, [])
 
-  const importAll = useCallback((d: ReturnType<typeof store.exportAll>) => {
-    store.importAll(d); refresh()
-  }, [refresh])
+  const importAll = useCallback((d: unknown) => {
+    store.importAll(d); refresh(); scheduleSync()
+  }, [refresh, scheduleSync])
 
   return (
     <Ctx.Provider value={{

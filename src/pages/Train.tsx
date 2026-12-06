@@ -4,29 +4,30 @@ import ExerciseDemo from '../components/ExerciseDemo'
 import { MuscleChips, Stepper } from '../components/bits'
 import { EXERCISES, type Exercise } from '../data/exercises'
 import { PEOPLE } from '../data/program'
-import { useData } from '../lib/DataContext'
+import { useData } from '../lib/useData'
 import { lastWorkoutsWith, suggestWeight } from '../lib/progression'
 import { nowIso, todayStr, uid } from '../lib/types'
-import type { Draft, LoggedSet, PersonId, Workout, WorkoutEntry } from '../lib/types'
+import type { Draft, LoggedSet, PersonId, Prescription, Workout, WorkoutEntry } from '../lib/types'
+import { addRestTime, secondsLeft, sessionEntries, startRest, toggleSet, type Rest } from '../lib/training'
 
 const exOf = (id: string) => EXERCISES.find(e => e.id === id)!
 
-function beep() {
-  try {
-    const ctx = new AudioContext()
-    const o = ctx.createOscillator()
-    const g = ctx.createGain()
-    o.connect(g); g.connect(ctx.destination)
-    o.frequency.value = 880; g.gain.value = 0.08
-    o.start(); o.stop(ctx.currentTime + 0.18)
-    setTimeout(() => {
-      const o2 = ctx.createOscillator(); const g2 = ctx.createGain()
-      o2.connect(g2); g2.connect(ctx.destination)
-      o2.frequency.value = 1174; g2.gain.value = 0.08
-      o2.start(); o2.stop(ctx.currentTime + 0.25)
-    }, 200)
-  } catch { /* ignore */ }
-  try { navigator.vibrate?.(200) } catch { /* ignore */ }
+function beep(ctx: AudioContext | null) {
+  if (ctx?.state === 'running') {
+    const gain = ctx.createGain()
+    gain.gain.value = 0.08
+    gain.connect(ctx.destination)
+    for (const [frequency, delay] of [[880, 0], [1174, 0.2]]) {
+      const tone = ctx.createOscillator()
+      tone.frequency.value = frequency
+      tone.connect(gain)
+      tone.start(ctx.currentTime + delay)
+      tone.stop(ctx.currentTime + delay + 0.16)
+      tone.onended = () => tone.disconnect()
+    }
+    setTimeout(() => gain.disconnect(), 500)
+  }
+  navigator.vibrate?.(200)
 }
 
 function useElapsed(since: string) {
@@ -36,27 +37,37 @@ function useElapsed(since: string) {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 }
 
-interface Rest { until: number; total: number }
-function RestBar({ rest, onSkip, onAdd }: { rest: Rest; onSkip: () => void; onAdd: () => void }) {
-  const [, setTick] = useState(0)
-  const fired = useRef(false)
+function RestBar({ rest, onSkip, onAdd, audio }: {
+  rest: Rest; onSkip: () => void; onAdd: () => void; audio: { current: AudioContext | null }
+}) {
+  const [left, setLeft] = useState(() => secondsLeft(rest))
+  const fired = useRef<number | null>(null)
   useEffect(() => {
-    const iv = setInterval(() => {
-      setTick(t => t + 1)
-      if (Date.now() >= rest.until && !fired.current) { fired.current = true; beep() }
-    }, 200)
-    return () => clearInterval(iv)
-  }, [rest])
-  const left = Math.max(0, Math.ceil((rest.until - Date.now()) / 1000))
-  const frac = 1 - left / rest.total
-  if (left <= 0) return null
+    function update() {
+      const next = secondsLeft(rest)
+      setLeft(next)
+      if (!next && fired.current !== rest.until) {
+        fired.current = rest.until
+        beep(audio.current)
+      }
+    }
+    update()
+    const interval = setInterval(update, 200)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [audio, rest])
   return (
-    <div className="rest-bar" role="status">
-      <span className="rest-label">休息</span>
-      <span className="rest-time">{left}s</span>
-      <span className="rest-track"><i style={{ transform: `scaleX(${frac})` }} /></span>
-      <button className="rest-btn" onClick={onAdd}>+15s</button>
-      <button className="rest-btn" onClick={onSkip}>跳过</button>
+    <div className="rest-bar">
+      <span className="rest-label" role="status">{left ? '休息' : '休息结束'}</span>
+      {left > 0 && <>
+        <span className="rest-time" role="timer" aria-label="剩余休息时间">{left} 秒</span>
+        <span className="rest-track" aria-hidden="true"><i style={{ transform: `scaleX(${1 - left / rest.total})` }} /></span>
+        <button type="button" className="rest-btn" onClick={onAdd}>+15 秒</button>
+      </>}
+      <button type="button" className="rest-btn" onClick={onSkip}>{left ? '跳过' : '关闭'}</button>
     </div>
   )
 }
@@ -81,7 +92,7 @@ function SetRow({ idx, set, onChange, kind, suggestedKg, target }: {
           unit={repUnit} placeholder={target}
           onChange={v => onChange({ ...set, reps: v })} />
         <button type="button" className={`check${set.done ? ' on' : ''}`}
-          onClick={() => onChange({ ...set, done: !set.done })}
+          onClick={() => onChange(toggleSet(set, needKg ? suggestedKg : null))}
           aria-label={set.done ? '取消完成' : '完成本组'}>
           {set.done ? '✓' : '○'}
         </button>
@@ -102,16 +113,15 @@ function SetRow({ idx, set, onChange, kind, suggestedKg, target }: {
   )
 }
 
-function ExerciseBlock({ entry, rx, person, workouts, onChange, onCheck }: {
+function ExerciseBlock({ entry, rx, person, workouts, onChange }: {
   entry: WorkoutEntry
-  rx: { min: number; max: number; perSide?: boolean; tempo?: string; note?: string; restSec: number; sets: number }
+  rx: Prescription
   person: PersonId
   workouts: Workout[]
   onChange: (e: WorkoutEntry, checked: boolean) => void
-  onCheck: () => void
 }) {
   const ex = exOf(entry.exerciseId)
-  const sug = suggestWeight(workouts, person, ex, rx as never)
+  const sug = suggestWeight(workouts, person, ex, rx)
   const last = lastWorkoutsWith(workouts, person, ex.id, 1)[0]
   const lastSets = last?.entries.find(e => e.exerciseId === ex.id)?.sets.filter(s => s.done) ?? []
   const [open, setOpen] = useState(false)
@@ -153,7 +163,6 @@ function ExerciseBlock({ entry, rx, person, workouts, onChange, onCheck }: {
                   const sets = entry.sets.slice(); sets[i] = ns
                   const wasDone = entry.sets[i].done
                   onChange({ ...entry, sets }, !wasDone && ns.done)
-                  if (!wasDone && ns.done) onCheck()
                 }} />
             ))}
           </div>
@@ -177,38 +186,72 @@ function ExerciseBlock({ entry, rx, person, workouts, onChange, onCheck }: {
   )
 }
 
+function Checklist({ title, items, mobility, onToggle }: {
+  title: string; items: { exerciseId: string; dose: string }[]
+  mobility: string[]; onToggle: (id: string) => void
+}) {
+  return (
+    <section className="checklist">
+      <h3 className="cl-title">{title}</h3>
+      {items.map(it => {
+        const ex = exOf(it.exerciseId)
+        const done = mobility.includes(it.exerciseId)
+        return (
+          <div key={it.exerciseId} className={`cl-item${done ? ' done' : ''}`}>
+            <ExerciseDemo exercise={ex} size="sm" />
+            <div className="cl-info">
+              <b>{ex.name}</b>
+              <span className="cl-dose">{it.dose}</span>
+            </div>
+            <button className={`check${done ? ' on' : ''}`} onClick={() => onToggle(it.exerciseId)}>
+              {done ? '✓' : '○'}
+            </button>
+          </div>
+        )
+      })}
+    </section>
+  )
+}
+
 export default function Train() {
   const { person, session: sid } = useParams()
-    const { workouts, programFor, saveWorkout, draft, saveDraft } = useData()
-  const pid = (person === 'wife' ? 'wife' : 'me') as PersonId
-  const sessionId = (['A', 'B', 'C'].includes(sid ?? '') ? sid : 'A') as 'A' | 'B' | 'C'
-  const program = programFor(pid)
-  const sess = program.sessions.find(s => s.id === sessionId) ?? program.sessions[0]
-  const personName = PEOPLE.find(p => p.id === pid)!.name
+  const pid: PersonId = person === 'wife' ? 'wife' : 'me'
+  const sessionId = sid === 'B' || sid === 'C' ? sid : 'A'
+  return <TrainingSession key={`${pid}/${sessionId}`} pid={pid} sessionId={sessionId} />
+}
 
+function TrainingSession({ pid, sessionId }: { pid: PersonId; sessionId: 'A' | 'B' | 'C' }) {
+  const { workouts, programFor, saveWorkout, draft, saveDraft } = useData()
+  const program = programFor(pid)
+  const [sess] = useState(() => program.sessions.find(s => s.id === sessionId) ?? program.sessions[0])
+  const personName = PEOPLE.find(p => p.id === pid)!.name
   const resume = draft && draft.person_id === pid && draft.session_id === sessionId ? draft : null
   const [startedAt] = useState(() => resume?.started_at ?? nowIso())
   const elapsed = useElapsed(startedAt)
 
-  const [entries, setEntries] = useState<WorkoutEntry[]>(() =>
-    resume?.entries ?? sess.main.map(rx => ({
-      exerciseId: rx.exerciseId,
-      sets: Array.from({ length: rx.sets }, () => ({ kg: null, reps: null, rpe: null, done: false })),
-    })))
+  const [entries, setEntries] = useState(() => sessionEntries(sess.main, resume?.entries))
   const [mobility, setMobility] = useState<string[]>(() => resume?.mobility_done ?? [])
-  const [rest, setRest] = useState<Rest | null>(null)
+  const [rest, setRest] = useState<Rest | null>(() =>
+    resume?.rest && secondsLeft(resume.rest) > 0 ? resume.rest : null)
   const [summary, setSummary] = useState<Workout | null>(null)
+  const audio = useRef<AudioContext | null>(null)
 
-  // 草稿自动保存
+  useEffect(() => () => { void audio.current?.close(); audio.current = null }, [])
+
   useEffect(() => {
     if (summary) return
-    const d: Draft = { person_id: pid, session_id: sessionId, started_at: startedAt, entries, mobility_done: mobility }
-    const t = setTimeout(() => saveDraft(d), 400)
-    return () => clearTimeout(t)
-  }, [entries, mobility, pid, sessionId, startedAt, saveDraft, summary])
+    const d: Draft = { person_id: pid, session_id: sessionId, started_at: startedAt, entries, mobility_done: mobility, rest }
+    saveDraft(d)
+  }, [entries, mobility, pid, sessionId, startedAt, saveDraft, summary, rest])
 
-  const restSecFor = (exId: string) => sess.main.find(r => r.exerciseId === exId)?.restSec ?? 60
-  const lastEx = useRef<string | null>(null)
+  const beginRest = (seconds: number) => {
+    if (!Number.isFinite(seconds) || seconds <= 0) return
+    try {
+      audio.current ??= new AudioContext()
+      if (audio.current.state === 'suspended') void audio.current.resume().catch(() => {})
+    } catch { /* 倒计时仍可使用 */ }
+    setRest(startRest(seconds))
+  }
 
   const toggleMob = (id: string) =>
     setMobility(m => m.includes(id) ? m.filter(x => x !== id) : [...m, id])
@@ -226,7 +269,7 @@ export default function Train() {
       if (ex.kind !== 'weight') continue
       const cur = Math.max(0, ...e.sets.filter(s => s.done).map(s => s.kg ?? 0))
       const hist = workouts.filter(w => w.person_id === pid && w.id !== summary.id && !w.deleted && w.finished_at)
-        .flatMap(w => w.entries.filter(x => x.exerciseId === e.exerciseId).flatMap(x => x.sets))
+        .flatMap(w => w.entries.filter(x => x.exerciseId === e.exerciseId).flatMap(x => x.sets.filter(set => set.done)))
         .map(s => s.kg ?? 0)
       // 首次练这个动作不算 PR
       if (hist.length === 0) continue
@@ -275,30 +318,6 @@ export default function Train() {
     )
   }
 
-  const lastRx = lastEx.current ? restSecFor(lastEx.current) : 60
-
-  const Checklist = ({ title, items }: { title: string; items: { exerciseId: string; dose: string }[] }) => (
-    <section className="checklist">
-      <h3 className="cl-title">{title}</h3>
-      {items.map(it => {
-        const ex = exOf(it.exerciseId)
-        const done = mobility.includes(it.exerciseId)
-        return (
-          <div key={it.exerciseId} className={`cl-item${done ? ' done' : ''}`}>
-            <ExerciseDemo exercise={ex} size="sm" />
-            <div className="cl-info">
-              <b>{ex.name}</b>
-              <span className="cl-dose">{it.dose}</span>
-            </div>
-            <button className={`check${done ? ' on' : ''}`} onClick={() => toggleMob(it.exerciseId)}>
-              {done ? '✓' : '○'}
-            </button>
-          </div>
-        )
-      })}
-    </section>
-  )
-
   return (
     <div className={`train person-${pid}`}>
       <header className="train-head">
@@ -310,7 +329,7 @@ export default function Train() {
         <div className="train-timer">{elapsed}</div>
       </header>
 
-      <Checklist title="热身" items={sess.warmup} />
+      <Checklist title="热身" items={sess.warmup} mobility={mobility} onToggle={toggleMob} />
 
       <section className="ex-list">
         <h3 className="cl-title">正式训练</h3>
@@ -319,20 +338,23 @@ export default function Train() {
           return (
             <ExerciseBlock key={rx.exerciseId} entry={entry} rx={rx} person={pid}
               workouts={workouts}
-              onCheck={() => { lastEx.current = rx.exerciseId; setRest({ until: Date.now() + rx.restSec * 1000, total: rx.restSec }) }}
-              onChange={ne => setEntries(es => es.map(e => e.exerciseId === ne.exerciseId ? ne : e))} />
+              onChange={(next, checked) => {
+                setEntries(es => es.map(e => e.exerciseId === next.exerciseId ? next : e))
+                if (checked) beginRest(rx.restSec)
+              }} />
           )
         })}
       </section>
 
-      <Checklist title="放松拉伸" items={sess.cooldown} />
-
-      {rest && <RestBar rest={rest} onSkip={() => setRest(null)}
-        onAdd={() => setRest(r => r && { ...r, until: r.until + 15000, total: r.total + 15 })} />}
+      <Checklist title="放松拉伸" items={sess.cooldown} mobility={mobility} onToggle={toggleMob} />
 
       <div className="finish-bar">
-        <span className="finish-stats">{setsDone} 组 · {Math.round(volume)} kg·次 · 建议休息 {lastRx}s</span>
-        <button className="btn btn-primary btn-lg" onClick={finish}>完成训练</button>
+        {rest && <RestBar rest={rest} audio={audio} onSkip={() => setRest(null)}
+          onAdd={() => setRest(r => r && addRestTime(r, 15))} />}
+        <div className="finish-actions">
+          <span className="finish-stats">{setsDone} 组 · {Math.round(volume)} kg·次</span>
+          <button className="btn btn-primary btn-lg" onClick={finish}>完成训练</button>
+        </div>
       </div>
     </div>
   )

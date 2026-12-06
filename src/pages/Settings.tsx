@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Sec } from '../components/bits'
-import { useData } from '../lib/DataContext'
+import { useData } from '../lib/useData'
 
 export default function Settings() {
   const { configured, session, syncStatus, pending, login, logout, sync, exportAll, importAll } = useData()
@@ -34,7 +34,7 @@ export default function Settings() {
           <>
             <p className="settings-note">已登录：{session.user.email}</p>
             <p className="settings-note">
-              状态：{syncStatus === 'synced' ? '已同步' : syncStatus === 'syncing' ? '同步中…' : `待同步 ${pending} 条`}
+              状态：{syncStatus === 'synced' ? '已同步' : syncStatus === 'syncing' ? '同步中…' : syncStatus === 'offline' ? `离线 · 待同步 ${pending} 条` : syncStatus === 'error' ? `同步未完成 · 待同步 ${pending} 条` : `待同步 ${pending} 条`}
             </p>
             <div className="form-actions">
               <button className="btn btn-primary" onClick={() => void sync()}>立即同步</button>
@@ -57,7 +57,7 @@ export default function Settings() {
 
       <Sec num="02" title="备份与恢复" />
       <div className="settings-block">
-        <p className="settings-note">导出包含训练记录、身体数据与计划修改的 JSON 文件。本地模式同样可用。</p>
+        <p className="settings-note">导出包含训练记录、身体数据与计划修改的 JSON 文件。导入时按更新时间合并。本地模式同样可用。</p>
         <div className="form-actions">
           <button className="btn btn-ghost" onClick={doExport}>导出 JSON</button>
           <button className="btn btn-ghost" onClick={() => fileRef.current?.click()}>导入 JSON</button>
@@ -68,7 +68,7 @@ export default function Settings() {
               try {
                 importAll(JSON.parse(await f.text()))
                 setMsg('导入完成')
-              } catch { setMsg('导入失败：文件格式不正确') }
+              } catch { setMsg('导入失败：请检查备份格式或设备存储空间') }
               e.target.value = ''
             }} />
         </div>
@@ -78,7 +78,7 @@ export default function Settings() {
       <Sec num="03" title="关于" />
       <div className="settings-block">
         <p className="settings-note">家练 — 一副可调哑铃（2–12.5kg）的家庭训练日志。<br />
-          动作示范图片来自 free-exercise-db（Unlicense / 公有领域）。</p>
+          动作示范的原始来源见各动作播放器下方。</p>
       </div>
     </div>
   )

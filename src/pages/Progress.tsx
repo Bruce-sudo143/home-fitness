@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { EXERCISES } from '../data/exercises'
-import { Sec, ChartTip, CURSOR_STYLE } from '../components/bits'
-import { useData } from '../lib/DataContext'
+import { Sec, ChartTip } from '../components/bits'
+import { useData } from '../lib/useData'
 import type { PersonId } from '../lib/types'
+
+const CURSOR_STYLE = { fill: 'var(--ink)', fillOpacity: 0.06 }
 
 export default function Progress() {
   const { workouts } = useData()

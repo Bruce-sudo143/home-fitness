@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Sec, Stepper, ChartTip } from '../components/bits'
-import { useData } from '../lib/DataContext'
+import { useData } from '../lib/useData'
 import { nowIso, todayStr, uid } from '../lib/types'
 import type { BodyMetric, PersonId } from '../lib/types'
 

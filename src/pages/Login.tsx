@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useData } from '../lib/DataContext'
+import { useData } from '../lib/useData'
 
 export default function Login() {
   const { login } = useData()

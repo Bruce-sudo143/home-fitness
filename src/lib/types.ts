@@ -1,3 +1,4 @@
+import type { Rest } from './training'
 import type { PersonId, Program, Person, Prescription } from '../data/program'
 
 export interface LoggedSet {
@@ -60,6 +61,7 @@ export interface Draft {
   started_at: string
   entries: WorkoutEntry[]
   mobility_done: string[]
+  rest?: Rest | null
 }
 
 export const uid = (): string =>

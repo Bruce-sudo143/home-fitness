@@ -1,85 +1,84 @@
-import { useEffect, useReducer, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Exercise } from '../data/exercises'
+import { EXERCISE_VIDEOS } from '../data/exerciseVideos'
+import { BirdDogSvg, WallAngelSvg } from './SvgExercise'
 
-const CYCLE = 2500 // hold .9 → fade .35 → hold .9 → fade .35
+type Size = 'sm' | 'md' | 'lg'
+const base = import.meta.env.BASE_URL
 
-function usePrefersReduced() {
-  const [reduced, setReduced] = useState(
-    () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches)
-  useEffect(() => {
-    const mq = matchMedia('(prefers-reduced-motion: reduce)')
-    const fn = () => setReduced(mq.matches)
-    mq.addEventListener('change', fn)
-    return () => mq.removeEventListener('change', fn)
-  }, [])
-  return reduced
-}
-
-/** 两帧真人示范：交叉淡入淡出循环；svg 动作则播放内置线稿动画。点按暂停/播放。 */
-export default function ExerciseDemo({ exercise, size = 'md' }: { exercise: Exercise; size?: 'sm' | 'md' | 'lg' }) {
-  const reduced = usePrefersReduced()
-  const [playing, setPlaying] = useState(!reduced)
-  const [tick, bump] = useReducer(x => x + 1, 0)
-  const phase = playing ? (Date.now() % (CYCLE * 2)) : 0
-  void tick
-
-  useEffect(() => {
-    if (!playing) return
-    const iv = setInterval(bump, 80)
-    return () => clearInterval(iv)
-  }, [playing])
-
-  // frame0 显示区间 [0,1250) 与 [2250,2500)；frame1 在 [1250,2250)
-  const t = phase % CYCLE
-  const frame1Opacity = phase < CYCLE
-    ? (phase < 900 ? 0 : Math.min(1, (phase - 900) / 350))
-    : (t < 900 ? 1 : Math.max(0, 1 - (t - 900) / 350))
-  const progress = (phase % (CYCLE * 2)) / (CYCLE * 2)
-
-  return (
-    <figure
-      className={`demo demo-${size}`}
-      onClick={() => setPlaying(p => !p)}
-      role="button"
-      aria-label={playing ? '暂停示范动画' : '播放示范动画'}
-      title={playing ? '点击暂停' : '点击播放'}
-    >
-      {exercise.svg ? (
-        <SvgDemo kind={exercise.svg} playing={playing} />
-      ) : (
-        <>
-          <img
-            className="demo-frame"
-            src={`${import.meta.env.BASE_URL}exercises/${exercise.frames![0]}`}
-            alt={`${exercise.name} 示范 1`}
-            loading="lazy" draggable={false}
-          />
-          <img
-            className="demo-frame demo-frame-top"
-            style={{ opacity: frame1Opacity }}
-            src={`${import.meta.env.BASE_URL}exercises/${exercise.frames![1]}`}
-            alt={`${exercise.name} 示范 2`}
-            loading="lazy" draggable={false}
-          />
-        </>
-      )}
-      {!exercise.svg && (
-        <div className="demo-tick" aria-hidden>
-          <i style={{ transform: `scaleX(${playing ? progress : 0})` }} />
-        </div>
-      )}
-      <span className="demo-badge">{playing ? '❚❚' : '▶'}</span>
-    </figure>
+function Poster({ exercise }: { exercise: Exercise }) {
+  if (exercise.svg) {
+    return (
+      <svg viewBox="0 0 200 150" className="demo-svg" aria-hidden="true">
+        {exercise.svg === 'birdDog' ? <BirdDogSvg playing={false} /> : <WallAngelSvg playing={false} />}
+      </svg>
+    )
+  }
+  return exercise.frames && (
+    <img className="demo-frame" src={`${base}exercises/${exercise.frames[0]}`} alt="" loading="lazy" draggable={false} />
   )
 }
 
-/** 手绘线稿 SVG 动画，节奏与照片一致 */
-import { BirdDogSvg, WallAngelSvg } from './SvgExercise'
+export function ExerciseThumbnail({ exercise }: { exercise: Exercise }) {
+  return <div className="demo demo-sm"><Poster exercise={exercise} /></div>
+}
 
-function SvgDemo({ kind, playing }: { kind: 'birdDog' | 'wallAngel'; playing: boolean }) {
+function Player({ exercise }: { exercise: Exercise }) {
+  const [failed, setFailed] = useState(false)
+  const video = EXERCISE_VIDEOS[exercise.id]
+  if (!video) return null
   return (
-    <svg viewBox="0 0 200 150" className={`demo-svg ${playing ? 'is-playing' : 'is-paused'}`} aria-hidden>
-      {kind === 'birdDog' ? <BirdDogSvg playing={playing} /> : <WallAngelSvg playing={playing} />}
-    </svg>
+    <div className="demo-content">
+      {video.file && !failed ? (
+        <video
+          className="demo-player" src={`${base}videos/${video.file}`}
+          aria-label={`${exercise.name}示范`}
+          autoPlay muted loop playsInline controls preload="metadata"
+          onError={() => setFailed(true)}
+        />
+      ) : video.youtube ? (
+        <iframe
+          className="demo-player"
+          src={`https://www.youtube-nocookie.com/embed/${video.youtube}?autoplay=1&playsinline=1`}
+          title={`${exercise.name}示范`}
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allowFullScreen
+        />
+      ) : <p role="status">视频无法加载，可以打开来源查看。</p>}
+      {video.note && <p className="demo-note">{video.note}</p>}
+      <a className="demo-source" href={video.source} target="_blank" rel="noreferrer">{video.credit} ↗</a>
+    </div>
+  )
+}
+
+export default function ExerciseDemo({ exercise, size = 'md' }: { exercise: Exercise; size?: Size }) {
+  const [open, setOpen] = useState(false)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const video = EXERCISE_VIDEOS[exercise.id]
+  const inDialog = size === 'sm'
+
+  return (
+    <div className={inDialog ? 'demo-compact' : 'demo-container'}>
+      {open && !inDialog ? <Player exercise={exercise} /> : (
+        <div className={`demo demo-${size}`}>
+          <Poster exercise={exercise} />
+          {video && <button
+            type="button" className="demo-play"
+            aria-label={`播放${exercise.name}示范`}
+            onClick={() => { dialog.current?.showModal(); setOpen(true) }}
+          ><span aria-hidden="true">▶</span>{!inDialog && '播放示范'}</button>}
+        </div>
+      )}
+      {inDialog && (
+        <dialog className="demo-dialog" ref={dialog} aria-label={`${exercise.name}示范`} onClose={() => setOpen(false)}>
+          <div className="demo-dialog-head">
+            <h3>{exercise.name}</h3>
+            <button className="btn btn-small btn-ghost" type="button" onClick={() => dialog.current?.close()}>关闭</button>
+          </div>
+          {open && <Player exercise={exercise} />}
+        </dialog>
+      )}
+    </div>
   )
 }

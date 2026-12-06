@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { useData } from '../lib/DataContext'
+import { useData } from '../lib/useData'
 
 const TABS = [
   { to: '/', label: '今日', icon: '今' },
