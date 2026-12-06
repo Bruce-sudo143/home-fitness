@@ -5,7 +5,7 @@
 - **老婆**：久坐办公，目标是改善体态；每周一、三、五训练。
 - **我**：有健身房经验，在家维持，侧重手臂与肩；不固定星期，按 A→B→C 轮换。
 
-数据默认存在本机（localStorage），配置 Supabase 后，两台手机可以用同一家庭账号同步。
+数据默认存在本机（localStorage），配置 Supabase 后，多个设备可以用同一家庭账号同步。
 
 ## 训练计划
 
@@ -43,11 +43,11 @@ npm run lint
    - `VITE_SUPABASE_ANON_KEY` = Publishable key 或 anon public key
    （建空 secret 也行，会自动回到本地模式。）
 6. 本地开发则复制 `.env.example` 为 `.env.local` 填入同样的值。
-7. 重新部署后，在两台手机上用同一账号登录即可同步。
+7. 重新部署后，在各设备上用同一账号登录即可同步。
 
 应用在登录、保存、恢复联网和手动点击「立即同步」时尝试同步。先分页拉取并合并，再上传待同步项。记录与删除标记都按 `updated_at` 决定新旧，上传失败的修改仍会保留在待同步队列。
 
-已有 Supabase 项目请在 SQL Editor 运行 [同步保护迁移](supabase/migrations/20261205_preserve_newer_rows.sql)，以防两台设备并发上传时旧记录覆盖新记录。首次建表执行 `supabase/schema.sql` 即已包含此保护。
+已有 Supabase 项目请在 SQL Editor 运行 [同步保护迁移](supabase/migrations/20261205_preserve_newer_rows.sql)，以防多台设备并发上传时旧记录覆盖新记录。首次建表执行 `supabase/schema.sql` 即已包含此保护。
 
 从设置页导入备份时，会先校验再按记录更新时间合并，保留现有待同步修改。
 

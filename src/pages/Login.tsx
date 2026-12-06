@@ -11,7 +11,7 @@ export default function Login() {
     <div className="login-screen">
       <div className="login-card">
         <h1 className="login-brand">家练</h1>
-        <p className="login-sub">家庭训练日志 · 登录后同步两台设备</p>
+        <p className="login-sub">家庭训练日志 · 登录后在设备间同步</p>
         <form onSubmit={async e => {
           e.preventDefault(); setErr(''); setBusy(true)
           try { await login(email, pw) } catch (x) { setErr(x instanceof Error ? x.message : '登录失败') }

@@ -29,7 +29,7 @@ export default function Settings() {
       <div className="settings-block">
         {!configured ? (
           <p className="settings-note">当前为<strong>本地模式</strong>：数据只保存在这台设备上。
-            配置 Supabase（见 README）后可在两台手机之间同步。</p>
+            配置 Supabase（见 README）后可在设备间同步。</p>
         ) : session ? (
           <>
             <p className="settings-note">已登录：{session.user.email}</p>
