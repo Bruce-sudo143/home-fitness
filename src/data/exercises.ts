@@ -20,8 +20,6 @@ export interface Exercise {
   kind: ExerciseKind
   /** 两帧真人示范（public/exercises/ 下的文件名，不含路径） */
   frames?: [string, string]
-  /** 无真人素材时使用的内置 SVG 动画 */
-  svg?: 'birdDog' | 'wallAngel'
   primary: Muscle[]
   secondary: Muscle[]
   cues: string[]
@@ -202,7 +200,7 @@ export const EXERCISES: Exercise[] = [
   },
   {
     id: 'bird-dog', name: '鸟狗式', en: 'Bird Dog', kind: 'bodyweight',
-    svg: 'birdDog', primary: ['core', 'lowerBack'], secondary: ['glutes', 'shoulders'],
+    primary: ['core', 'lowerBack'], secondary: ['glutes', 'shoulders'],
     cues: ['四点跪姿，手在肩正下方，膝在髋正下方', '对侧手脚同时向前后伸直，与地面平行', '停 2 秒，身体保持不晃，再收回换边'],
     mistakes: ['塌腰或拱背', '骨盆旋转', '抬太高'],
     postureNote: '训练脊柱稳定，缓解久坐下背酸痛。',
@@ -230,7 +228,7 @@ export const EXERCISES: Exercise[] = [
   },
   {
     id: 'wall-angel', name: '靠墙天使', en: 'Wall Angel', kind: 'mobility',
-    svg: 'wallAngel', primary: ['upperBack', 'shoulders'], secondary: ['core'],
+    primary: ['upperBack', 'shoulders'], secondary: ['core'],
     cues: ['背靠墙站，脚离墙约一脚掌，后脑、上背、臀部贴墙', '双臂呈 "W" 贴墙，手背和手肘尽量贴墙', '缓慢向上滑成 "Y"，再滑回 "W"'],
     mistakes: ['腰部离墙过大（收腹贴紧）', '手肘离墙', '耸肩'],
     postureNote: '矫正圆肩和头前伸的经典动作，上班间隙也可以做。',

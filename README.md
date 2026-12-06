@@ -53,7 +53,7 @@ npm run lint
 
 ## 动作示范与休息计时
 
-动作详情和训练页可点按播放示范。动作列表只加载封面。视频按需加载，页面标出对应来源。YouTube 示范使用原作者的内嵌播放器，需能访问 YouTube。
+动作详情和训练页可以查看示范。站内短片使用轻量 MP4，网站会在后台缓存。靠墙天使和鸟狗式使用 Living Health Care 原站提供的真人视频。仅有 YouTube 来源的动作会直接显示动作要领和原片链接，原片需要可访问 YouTube 的网络。
 
 原动作封面来自 [free-exercise-db](https://github.com/yuhonas/free-exercise-db)，该素材库公开提供静态图。独立示范片源包括 [StrengthLog](https://www.strengthlog.com/exercise-directory/)（允许非商业使用并需链接来源，其连续示范转为 MP4）、[Workout Free Videos](https://github.com/namnq/workout-free-videos)（CC0 原版 MP4），以及链接原作者的 YouTube 示范。
 

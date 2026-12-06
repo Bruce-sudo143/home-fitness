@@ -32,14 +32,25 @@ export default defineConfig({
       },
       workbox: {
         // 字体按 unicode-range 分了上百个小文件，用运行时缓存而不是全量预缓存
-        globPatterns: ['**/*.{js,css,html,svg,png}', 'exercises/*_0.jpg'],
+        globPatterns: ['**/*.{js,css,html,svg,png}', 'exercises/*_0.jpg', 'videos/fast/*.mp4'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: 'index.html',
-        runtimeCaching: [{
-          urlPattern: /assets\/.*\.woff2?$/,
-          handler: 'CacheFirst',
-          options: { cacheName: 'fonts', expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 365 } },
-        }],
+        runtimeCaching: [
+          {
+            urlPattern: /assets\/.*\.woff2?$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'fonts', expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+          },
+          {
+            urlPattern: /^https:\/\/video\.wixstatic\.com\/video\/953634_(be5ebfe0d80c4196bfceea8b79f1ecf7|c2f010531afc4a7381b79b4e5a8a0300)\/360p\/mp4\/file\.mp4$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'exercise-source-videos',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 3, maxAgeSeconds: 30 * 24 * 60 * 60 },
+            },
+          },
+        ],
       },
     }),
   ],
