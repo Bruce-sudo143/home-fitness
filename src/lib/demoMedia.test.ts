@@ -3,12 +3,20 @@ import { EXERCISE_VIDEOS } from '../data/exerciseVideos'
 import { fetchDemoClip, nativeDemoUrl } from './demoMedia'
 
 describe('动作示范', () => {
-  it('站内视频使用独立的轻量地址，靠墙天使使用原站真人 MP4', () => {
-    expect(nativeDemoUrl(EXERCISE_VIDEOS['db-rdl'], '/home-fitness/'))
+  it('所有示范都使用站内轻量视频，包括原本只在 YouTube 的动作', () => {
+    expect(nativeDemoUrl(EXERCISE_VIDEOS['db-rdl']!, '/home-fitness/'))
       .toBe('/home-fitness/videos/fast/dumbbell-romanian-deadlift.mp4')
-    expect(nativeDemoUrl(EXERCISE_VIDEOS['wall-angel'], '/home-fitness/'))
-      .toMatch(/^https:\/\/.*\.mp4/)
-    expect(nativeDemoUrl(EXERCISE_VIDEOS['db-sl-rdl'], '/home-fitness/')).toBeUndefined()
+    expect(nativeDemoUrl(EXERCISE_VIDEOS['wall-angel']!, '/home-fitness/'))
+      .toBe('/home-fitness/videos/fast/wall-angel.mp4')
+    expect(nativeDemoUrl(EXERCISE_VIDEOS['db-sl-rdl']!, '/home-fitness/'))
+      .toBe('/home-fitness/videos/fast/yt-gPE_sXiQHrs.mp4')
+  })
+
+  it('每个示范视频文件都已放进 public/videos/fast', () => {
+    const files = Object.keys(import.meta.glob('/public/videos/fast/*.mp4'))
+    const missing = Object.values(EXERCISE_VIDEOS)
+      .filter(video => video && !files.includes(`/public/videos/fast/${video.file}`))
+    expect(missing).toEqual([])
   })
 
   it('站内片段通过一次完整请求读取并支持取消', async () => {

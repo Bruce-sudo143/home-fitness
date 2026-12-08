@@ -134,6 +134,20 @@ img { user-select: none; }
 .pc-session { font-size: 24px; margin: 4px 0 2px; }
 .pc-rest { font-family: var(--serif); font-size: 22px; color: var(--sage); }
 .pc-sub { font-size: 13px; color: var(--ink-soft); display: block; }
+.pc-rest small { font-family: var(--body); font-size: 13px; color: var(--ink-soft); }
+.pc-pick-label { font-family: var(--mono); font-size: 10px; letter-spacing: .2em; color: var(--ink-soft); margin: 10px 0 8px; }
+.pc-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.pc-option {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 64px;
+  padding: 10px; border: 1px solid var(--hairline); background: var(--paper); color: var(--ink);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.pc-option-id { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; display: flex; gap: 6px; align-items: center; }
+.pc-option-id em { font-style: normal; font-size: 10px; letter-spacing: 0; padding: 0 5px; border: 1px solid currentColor; }
+.pc-option-title { font-family: var(--serif); font-size: 15px; line-height: 1.25; }
+.person-wife .pc-option.on { border-color: var(--wife); background: var(--wife); color: var(--paper); }
+.person-me .pc-option.on { border-color: var(--me); background: var(--me); color: var(--paper); }
+.pc-option:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .pc-stats { display: flex; gap: 26px; margin: 0 0 20px; }
 .pc-stats div { display: flex; flex-direction: column; }
 .pc-stats dt { font-family: var(--mono); font-size: 10px; letter-spacing: .15em; color: var(--ink-soft); }
@@ -175,6 +189,11 @@ img { user-select: none; }
 .demo-content { background: var(--paper-2); }
 .demo-stage { position: relative; aspect-ratio: 16 / 9; background: var(--ink); }
 .demo-player { display: block; width: 100%; height: 100%; border: 0; }
+.demo-replay {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px;
+  border: 1px solid var(--paper); color: var(--paper); background: rgba(20, 20, 20, .72); font-size: 14px;
+}
 .demo-loading {
   position: absolute; inset: 0; display: grid; place-items: center;
   margin: 0; color: var(--paper); background: rgb(28 27 24 / 72%);

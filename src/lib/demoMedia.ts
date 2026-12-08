@@ -1,9 +1,9 @@
 import type { DemoVideo } from '../data/exerciseVideos'
 
-export const DEMO_LOAD_TIMEOUT = 6500
+export const DEMO_LOAD_TIMEOUT = 15000
 
-export function nativeDemoUrl(video: DemoVideo | undefined, base: string) {
-  return video?.file ? `${base}videos/fast/${video.file}` : video?.mp4
+export function nativeDemoUrl(video: DemoVideo, base: string) {
+  return `${base}videos/fast/${video.file}`
 }
 
 export async function fetchDemoClip(url: string, signal: AbortSignal, request = fetch) {

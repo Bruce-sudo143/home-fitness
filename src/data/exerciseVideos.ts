@@ -1,6 +1,5 @@
 export type DemoVideo = {
-  file?: string
-  mp4?: string
+  file: string
   source: string
   credit: string
   note?: string
@@ -8,6 +7,7 @@ export type DemoVideo = {
 
 function youtube(id: string, note?: string): DemoVideo {
   return {
+    file: `yt-${id}.mp4`,
     source: `https://www.youtube.com/watch?v=${id}`,
     credit: 'YouTube 原视频',
     note,
@@ -53,7 +53,7 @@ export const EXERCISE_VIDEOS: Readonly<Record<string, DemoVideo | undefined>> = 
   'concentration-curl': strengthLog('concentration-curl'),
   'dead-bug': strengthLog('dead-bugs'),
   'bird-dog': {
-    mp4: 'https://video.wixstatic.com/video/953634_c2f010531afc4a7381b79b4e5a8a0300/360p/mp4/file.mp4#t=29',
+    file: 'bird-dog.mp4',
     source: 'https://www.livinghealthcare.net.au/post/bird-dog-exercises',
     credit: 'Living Health Care 真人示范',
   },
@@ -61,7 +61,7 @@ export const EXERCISE_VIDEOS: Readonly<Record<string, DemoVideo | undefined>> = 
   'plank': youtube('3QZlgJ40LfU'),
   'cat-cow': youtube('MSBOBAIeLqI'),
   'wall-angel': {
-    mp4: 'https://video.wixstatic.com/video/953634_be5ebfe0d80c4196bfceea8b79f1ecf7/360p/mp4/file.mp4#t=21,38',
+    file: 'wall-angel.mp4',
     source: 'https://www.livinghealthcare.net.au/post/wall-angels-exercise',
     credit: 'Living Health Care 真人示范',
     note: '看示范者如何背靠墙，把手臂由 W 向上滑到 Y，再放回 W。',

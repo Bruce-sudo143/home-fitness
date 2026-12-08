@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { PEOPLE } from '../data/program'
 import { EXERCISES } from '../data/exercises'
@@ -43,7 +43,7 @@ function nextDayInfo(days: number[], nextId: 'A' | 'B' | 'C', title: string) {
     const wd = ((wdToday + i - 1) % 7) + 1
     if (days.includes(wd)) {
       const d = new Date(today); d.setDate(today.getDate() + i)
-      return `下一次：${DAY_NAME[d.getDay()]} · Session ${nextId} ${title}`
+      return `下一次 ${DAY_NAME[d.getDay()]} · ${nextId} ${title}`
     }
   }
   return ''
@@ -55,51 +55,54 @@ function PersonCard({ pid, index }: { pid: PersonId; index: number }) {
   const schedule = scheduleFor(pid)
   const next = nextSession({ id: pid, schedule }, workouts)
   const program = programFor(pid)
-  const nav = useNavigate()
   const monday = mondayOf(new Date())
   const last = lastDate(workouts, pid)
   const count = weekCount(workouts, pid, monday)
   const st = streak(workouts, pid)
 
-  if (next.type === 'rest') {
-    // 休息日也展示顺延后的下一场
-    const finished = workouts.filter(w => !w.deleted && w.finished_at && w.person_id === pid)
-      .sort((a, b) => b.started_at.localeCompare(a.started_at))[0]
-    const ORDER = ['A', 'B', 'C'] as const
-    const nextId = finished ? ORDER[(ORDER.indexOf(finished.session_id) + 1) % 3] : 'A'
-    const sess = program.sessions.find(s => s.id === nextId)!
-    const dayText = schedule.mode === 'weekdays' ? nextDayInfo(schedule.days, nextId, sess.title) : ''
-    return (
-      <section className={`person-card person-${pid} reveal`} style={{ animationDelay: `${index * 90}ms` }}>
-        <div className="pc-num">0{index + 1}</div>
-        <h2 className="pc-name">{person.name}</h2>
-        <p className="pc-goal">{person.goal}</p>
-        <div className="pc-next">
-          <span className="pc-rest">今天休息</span>
-          <span className="pc-sub">{dayText} · 本周已练 {count} 次</span>
-        </div>
-        <button className="btn btn-ghost" onClick={() => nav(`/train/${pid}/${sess.id}`)}>仍然训练 →</button>
-      </section>
-    )
-  }
+  const resting = next.type === 'rest'
+  // 休息日也按顺延推荐下一场
+  const finished = workouts.filter(w => !w.deleted && w.finished_at && w.person_id === pid)
+    .sort((a, b) => b.started_at.localeCompare(a.started_at))[0]
+  const ORDER = ['A', 'B', 'C'] as const
+  const recommended = next.type === 'train' ? next.session
+    : finished ? ORDER[(ORDER.indexOf(finished.session_id) + 1) % 3] : 'A'
+  const [choice, setPicked] = useState<'A' | 'B' | 'C' | null>(null)
+  const picked = choice ?? recommended
+  const session = program.sessions.find(s => s.id === picked)!
+  const recTitle = program.sessions.find(s => s.id === recommended)!.title
+  const dayText = resting && schedule.mode === 'weekdays' ? nextDayInfo(schedule.days, recommended, recTitle) : ''
 
-  const session = program.sessions.find(s => s.id === next.session)!
   return (
     <section className={`person-card person-${pid} reveal`} style={{ animationDelay: `${index * 90}ms` }}>
       <div className="pc-num">0{index + 1}</div>
       <h2 className="pc-name">{person.name}</h2>
       <p className="pc-goal">{person.goal}</p>
       <div className="pc-next">
-        <span className="pc-session-tag">Session {session.id}</span>
-        <h3 className="pc-session">{session.title}</h3>
-        <span className="pc-sub">{session.focus}</span>
+        {resting && <span className="pc-rest">今天休息{dayText && <small> · {dayText}</small>}</span>}
+        <p className="pc-pick-label">选择今天的训练</p>
+        <div className="pc-picker" role="radiogroup" aria-label={`${person.name}今天的训练`}>
+          {program.sessions.map(s => (
+            <button
+              key={s.id} type="button" role="radio" aria-checked={s.id === picked}
+              className={`pc-option${s.id === picked ? ' on' : ''}`}
+              onClick={() => setPicked(s.id)}
+            >
+              <span className="pc-option-id">{s.id}{s.id === recommended && <em>推荐</em>}</span>
+              <span className="pc-option-title">{s.title}</span>
+            </button>
+          ))}
+        </div>
+        <span className="pc-sub">{session.focus} · {session.main.length} 个正式动作</span>
       </div>
       <dl className="pc-stats">
         <div><dt>上次训练</dt><dd>{last ?? '—'}</dd></div>
         <div><dt>本周</dt><dd className="big-num">{count}<small> 次</small></dd></div>
         <div><dt>连续</dt><dd className="big-num">{st}<small> 天</small></dd></div>
       </dl>
-      <Link to={`/train/${pid}/${session.id}`} className="btn btn-primary">开始训练 →</Link>
+      <Link to={`/train/${pid}/${session.id}`} className={`btn ${resting ? 'btn-ghost' : 'btn-primary'}`}>
+        {resting ? '仍然训练' : '开始训练'} · {session.title} →
+      </Link>
     </section>
   )
 }

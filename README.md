@@ -53,7 +53,7 @@ npm run lint
 
 ## 动作示范与休息计时
 
-动作详情和训练页可以查看示范。站内短片使用轻量 MP4，网站会在后台缓存。靠墙天使和鸟狗式使用 Living Health Care 原站提供的真人视频。仅有 YouTube 来源的动作会直接显示动作要领和原片链接，原片需要可访问 YouTube 的网络。
+动作详情和训练页可以查看示范。所有示范（包括原本只在 YouTube 上的动作，以及靠墙天使、鸟狗式）都已转成站内轻量 MP4（`public/videos/fast/`，360p、无音轨、faststart），安装后由 Service Worker 预缓存，不需要访问 YouTube，离线也能播放。点击播放只播一遍，播完可点「再看一遍」。农夫行走和世界最伟大拉伸只截取了原片里的示范段落。
 
 原动作封面来自 [free-exercise-db](https://github.com/yuhonas/free-exercise-db)，该素材库公开提供静态图。独立示范片源包括 [StrengthLog](https://www.strengthlog.com/exercise-directory/)（允许非商业使用并需链接来源，其连续示范转为 MP4）、[Workout Free Videos](https://github.com/namnq/workout-free-videos)（CC0 原版 MP4），以及链接原作者的 YouTube 示范。
 
