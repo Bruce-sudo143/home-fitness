@@ -3,11 +3,13 @@ import { Link, useParams } from 'react-router-dom'
 import ExerciseDemo from '../components/ExerciseDemo'
 import { MuscleChips, Stepper } from '../components/bits'
 import { EXERCISES, type Exercise } from '../data/exercises'
+import { EXERCISE_VIDEOS, type DemoVideo } from '../data/exerciseVideos'
 import { PEOPLE } from '../data/program'
 import { useData } from '../lib/useData'
 import { lastWorkoutsWith, suggestWeight } from '../lib/progression'
 import { nowIso, todayStr, uid } from '../lib/types'
 import type { Draft, LoggedSet, PersonId, Prescription, Workout, WorkoutEntry } from '../lib/types'
+import { prefetchDemos } from '../lib/demoMedia'
 import { addRestTime, secondsLeft, sessionEntries, startRest, toggleSet, type Rest } from '../lib/training'
 
 const exOf = (id: string) => EXERCISES.find(e => e.id === id)!
@@ -237,6 +239,15 @@ function TrainingSession({ pid, sessionId }: { pid: PersonId; sessionId: 'A' | '
   const audio = useRef<AudioContext | null>(null)
 
   useEffect(() => () => { void audio.current?.close(); audio.current = null }, [])
+
+  // 进入训练后在后台依次下载本场的示范视频，点开时就能直接播放
+  useEffect(() => {
+    let cancelled = false
+    const ids = [...sess.main, ...sess.warmup, ...sess.cooldown].map(item => item.exerciseId)
+    const videos = [...new Set(ids)].map(id => EXERCISE_VIDEOS[id]).filter((v): v is DemoVideo => Boolean(v))
+    const timer = setTimeout(() => void prefetchDemos(videos, import.meta.env.BASE_URL, undefined, () => cancelled), 1500)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [sess])
 
   useEffect(() => {
     if (summary) return

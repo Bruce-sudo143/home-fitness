@@ -53,7 +53,9 @@ npm run lint
 
 ## 动作示范与休息计时
 
-动作详情和训练页可以查看示范。所有示范（包括原本只在 YouTube 上的动作，以及靠墙天使、鸟狗式）都已转成站内轻量 MP4（`public/videos/fast/`，360p、无音轨、faststart），安装后由 Service Worker 预缓存，不需要访问 YouTube，离线也能播放。点击播放只播一遍，播完可点「再看一遍」。农夫行走和世界最伟大拉伸只截取了原片里的示范段落。
+动作详情和训练页可以查看示范。所有示范（包括原本只在 YouTube 上的动作，以及靠墙天使、鸟狗式）都已转成站内轻量 MP4（`public/videos/demo/`，360p、20fps、无音轨、faststart，单个不超过约 800KB），不需要访问 YouTube。点击播放只播一遍，播完可点「再看一遍」。农夫行走和世界最伟大拉伸只截取了原片里的示范段落。
+
+国内直连 GitHub Pages 很慢，所以播放时会同时向站内地址和 jsDelivr 镜像（`gcore` / `testingcf` / `cdn.jsdelivr.net`，指向本仓库 `main` 分支）请求，谁先响应用谁，并显示下载进度；只有下载停滞时才提示重试。看过的视频存在浏览器 Cache Storage（`exercise-videos-v1`），进入训练页会在后台依次下载本场的示范，设置页可以一键下载全部视频离线使用。视频不再放进 Service Worker 预缓存，避免首次打开时后台下载大量数据。改了仓库名时记得同步修改 `src/lib/demoMedia.ts` 里的 `VIDEO_MIRRORS`。
 
 原动作封面来自 [free-exercise-db](https://github.com/yuhonas/free-exercise-db)，该素材库公开提供静态图。独立示范片源包括 [StrengthLog](https://www.strengthlog.com/exercise-directory/)（允许非商业使用并需链接来源，其连续示范转为 MP4）、[Workout Free Videos](https://github.com/namnq/workout-free-videos)（CC0 原版 MP4），以及链接原作者的 YouTube 示范。
 

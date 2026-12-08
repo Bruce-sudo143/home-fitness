@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Exercise } from '../data/exercises'
 import { EXERCISE_VIDEOS, type DemoVideo } from '../data/exerciseVideos'
-import { DEMO_LOAD_TIMEOUT, fetchDemoClip, nativeDemoUrl } from '../lib/demoMedia'
+import { demoSources, loadDemo } from '../lib/demoMedia'
 
 type Size = 'sm' | 'md' | 'lg'
 const base = import.meta.env.BASE_URL
@@ -30,49 +30,51 @@ function DemoGuide({ exercise }: { exercise: Exercise }) {
   )
 }
 
-function NativePlayer({ exercise, url, onRetry }: {
-  exercise: Exercise; url: string; onRetry: () => void
+function NativePlayer({ exercise, video, onRetry }: {
+  exercise: Exercise; video: DemoVideo; onRetry: () => void
 }) {
-  const [blobUrl, setBlobUrl] = useState<string>()
+  const [src, setSrc] = useState<string>()
+  const [percent, setPercent] = useState<number>()
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [ended, setEnded] = useState(false)
   const player = useRef<HTMLVideoElement>(null)
-  const controller = useRef<AbortController | null>(null)
 
   useEffect(() => {
-    const request = new AbortController()
-    controller.current = request
+    let alive = true
     let objectUrl: string | undefined
-    void fetchDemoClip(url, request.signal)
+    const job = loadDemo(video, base, (loaded, total) => {
+      if (alive && total) setPercent(Math.min(99, Math.round(loaded / total * 100)))
+    })
+    job.promise
       .then(blob => {
-        if (request.signal.aborted) return
+        if (!alive) return
         objectUrl = URL.createObjectURL(blob)
-        setBlobUrl(objectUrl)
+        setSrc(objectUrl)
       })
-      .catch(() => { if (!request.signal.aborted) setStatus('failed') })
+      .catch(() => { if (alive) setStatus('failed') })
     return () => {
-      request.abort()
+      alive = false
+      job.unsubscribe()
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [url])
+  }, [video])
 
-  useEffect(() => {
-    if (status !== 'loading') return
-    const timer = window.setTimeout(() => {
-      controller.current?.abort()
-      setStatus('failed')
-    }, DEMO_LOAD_TIMEOUT)
-    return () => window.clearTimeout(timer)
-  }, [status])
+  // 个别浏览器（如夸克）接管 blob 视频失败时，改为直接播放镜像地址
+  const onError = () => {
+    const fallback = demoSources(video, base)[1]
+    if (src?.startsWith('blob:') && fallback) setSrc(fallback)
+    else setStatus('failed')
+  }
 
   return (
     <>
       {status !== 'failed' && (
         <div className="demo-stage">
-          {blobUrl && <video
-            ref={player} className="demo-player" src={blobUrl}
+          {src && <video
+            ref={player} className="demo-player" src={src}
             aria-label={`${exercise.name}示范`}
             autoPlay muted playsInline controls preload="auto"
+            webkit-playsinline="true" x5-playsinline="true"
             onCanPlay={() => setStatus('ready')}
             onPlaying={() => { setStatus('ready'); setEnded(false) }}
             onEnded={() => setEnded(true)}
@@ -80,9 +82,11 @@ function NativePlayer({ exercise, url, onRetry }: {
             onStalled={event => {
               if (event.currentTarget.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) setStatus('loading')
             }}
-            onError={() => setStatus('failed')}
+            onError={onError}
           />}
-          {status === 'loading' && <p className="demo-loading" role="status">正在载入视频…</p>}
+          {status === 'loading' && <p className="demo-loading" role="status">
+            正在载入视频{percent != null ? ` ${percent}%` : '…'}
+          </p>}
           {ended && <button className="demo-replay" type="button" onClick={() => void player.current?.play()}>
             <span aria-hidden="true">↻</span>再看一遍
           </button>}
@@ -90,7 +94,7 @@ function NativePlayer({ exercise, url, onRetry }: {
       )}
       {status === 'failed' && (
         <>
-          <p className="demo-message" role="status">视频暂时无法播放，可以重试或打开原片来源。</p>
+          <p className="demo-message" role="status">视频下载中断了（网络较慢时常见），点重试会接着换线路下载。</p>
           <button className="btn btn-small btn-ghost demo-retry" type="button" onClick={onRetry}>重试视频</button>
         </>
       )}
@@ -105,7 +109,7 @@ function Player({ exercise }: { exercise: Exercise }) {
   if (!video) return null
   return (
     <div className="demo-content">
-      <NativePlayer key={attempt} exercise={exercise} url={nativeDemoUrl(video, base)} onRetry={() => setAttempt(n => n + 1)} />
+      <NativePlayer key={attempt} exercise={exercise} video={video} onRetry={() => setAttempt(n => n + 1)} />
       {video.note && <p className="demo-note">{video.note}</p>}
       <SourceLink video={video} />
     </div>

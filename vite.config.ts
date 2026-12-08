@@ -32,7 +32,7 @@ export default defineConfig({
       },
       workbox: {
         // 字体按 unicode-range 分了上百个小文件，用运行时缓存而不是全量预缓存
-        globPatterns: ['**/*.{js,css,html,svg,png}', 'exercises/*_0.jpg', 'videos/fast/*.mp4'],
+        globPatterns: ['**/*.{js,css,html,svg,png}', 'exercises/*_0.jpg'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: 'index.html',
         runtimeCaching: [

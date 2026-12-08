@@ -1,6 +1,43 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Sec } from '../components/bits'
 import { useData } from '../lib/useData'
+import { EXERCISE_VIDEOS, type DemoVideo } from '../data/exerciseVideos'
+import { isDemoCached, prefetchDemos } from '../lib/demoMedia'
+
+const base = import.meta.env.BASE_URL
+const ALL_VIDEOS = [...new Map(Object.values(EXERCISE_VIDEOS)
+  .filter((v): v is DemoVideo => Boolean(v)).map(v => [v.file, v])).values()]
+
+function OfflineVideos() {
+  const [cached, setCached] = useState<number>()
+  const [busy, setBusy] = useState(false)
+
+  const count = async () => (await Promise.all(ALL_VIDEOS.map(v => isDemoCached(v, base)))).filter(Boolean).length
+  useEffect(() => { void count().then(setCached) }, [])
+
+  const download = async () => {
+    setBusy(true)
+    const missing = (await Promise.all(ALL_VIDEOS.map(async v => (await isDemoCached(v, base)) ? null : v)))
+      .filter((v): v is DemoVideo => Boolean(v))
+    const already = ALL_VIDEOS.length - missing.length
+    await prefetchDemos(missing, base, done => setCached(already + done))
+    setCached(await count())
+    setBusy(false)
+  }
+
+  const all = cached === ALL_VIDEOS.length
+  return (
+    <div className="settings-block">
+      <p className="settings-note">
+        示范视频看过一次就会存在本机。连着 Wi‑Fi 时可以一次性全部下载（约 6 MB），之后打开秒播、断网也能看。
+      </p>
+      <p className="settings-note">已存到本机：{cached ?? '…'} / {ALL_VIDEOS.length} 个{busy && '，正在下载…'}</p>
+      <button className="btn btn-ghost" type="button" disabled={busy || all} onClick={() => void download()}>
+        {all ? '全部视频已就绪' : busy ? '下载中…' : '下载全部示范视频'}
+      </button>
+    </div>
+  )
+}
 
 export default function Settings() {
   const { configured, session, syncStatus, pending, login, logout, sync, exportAll, importAll } = useData()
@@ -75,7 +112,10 @@ export default function Settings() {
         {msg && <p className="settings-note">{msg}</p>}
       </div>
 
-      <Sec num="03" title="关于" />
+      <Sec num="03" title="离线视频" />
+      <OfflineVideos />
+
+      <Sec num="04" title="关于" />
       <div className="settings-block">
         <p className="settings-note">家练 — 一副可调哑铃（2–12.5kg）的家庭训练日志。<br />
           动作示范的原始来源见各动作播放器下方。</p>
